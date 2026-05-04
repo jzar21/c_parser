@@ -1,7 +1,6 @@
 mod lexer;
 mod tokens;
 use crate::lexer::Lexer;
-use crate::tokens::TokenKind;
 use std::path::Path;
 use std::process;
 
@@ -45,7 +44,7 @@ fn main() {
             }
         };
         let mut token = lexer.next_token();
-        while token.kind != TokenKind::EOF {
+        while !lexer.is_eof() {
             println!("Token: {:?}", token);
             token = lexer.next_token();
         }

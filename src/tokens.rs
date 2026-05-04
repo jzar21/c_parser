@@ -1,4 +1,5 @@
 #[derive(Debug, PartialEq)]
+#[allow(dead_code)]
 pub enum TokenKind {
     // keywords
     If,
@@ -36,10 +37,11 @@ pub enum TokenKind {
 }
 
 #[derive(Clone, Debug)]
+#[allow(dead_code)]
 pub struct Position {
-    pub line: usize,
-    pub column: usize,
-    pub offset: usize,
+    line: usize,
+    column: usize,
+    offset: usize,
 }
 
 impl Position {
@@ -52,10 +54,11 @@ impl Position {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub struct Span {
-    pub start: Position,
-    pub end: Position,
+    start: Position,
+    end: Position,
 }
 
 impl Span {
@@ -68,8 +71,19 @@ impl Span {
 }
 
 #[derive(Debug)]
+#[allow(dead_code)]
 pub struct Token {
-    pub kind: TokenKind,
-    pub lexeme: String,
-    pub span: Span,
+    kind: TokenKind,
+    lexeme: String,
+    span: Span,
+}
+
+impl Token {
+    pub fn new(kind: TokenKind, lexeme: &String, span: &Span) -> Self {
+        Self {
+            kind: kind,
+            lexeme: lexeme.to_string(),
+            span: span.clone(),
+        }
+    }
 }

@@ -1,7 +1,6 @@
-use std::ascii::escape_default;
-
 use crate::tokens::{Position, Span, Token, TokenKind};
 
+#[allow(dead_code)]
 enum LexErrorKind {
     UnexpectedCharacter,
     UnterminatedString,
@@ -10,6 +9,7 @@ enum LexErrorKind {
     UnterminatedComment,
 }
 
+#[allow(dead_code)]
 struct LexError {
     kind: LexErrorKind,
     span: Span,
@@ -70,7 +70,7 @@ impl Lexer {
         }
     }
 
-    fn is_eof(&self) -> bool {
+    pub fn is_eof(&self) -> bool {
         self.current >= self.input.len()
     }
 
@@ -85,81 +85,29 @@ impl Lexer {
         let span = Span::new(&start_pos, &end_pos);
 
         if self.is_eof() {
-            return Token {
-                kind: TokenKind::EOF,
-                lexeme: "".to_string(),
-                span: span,
-            };
+            return Token::new(TokenKind::EOF, &"".to_string(), &span);
         }
 
         match self.advance() {
-            Some('+') => Token {
-                kind: TokenKind::Plus,
-                lexeme: "+".to_string(),
-                span: span,
-            },
-            Some('-') => Token {
-                kind: TokenKind::Minus,
-                lexeme: "-".to_string(),
-                span: span,
-            },
-            Some('*') => Token {
-                kind: TokenKind::Star,
-                lexeme: "*".to_string(),
-                span: span,
-            },
-            Some('=') => Token {
-                kind: TokenKind::Equal,
-                lexeme: "=".to_string(),
-                span: span,
-            },
-            Some('(') => Token {
-                kind: TokenKind::LParen,
-                lexeme: "(".to_string(),
-                span: span,
-            },
-            Some(')') => Token {
-                kind: TokenKind::RParen,
-                lexeme: ")".to_string(),
-                span: span,
-            },
-            Some('{') => Token {
-                kind: TokenKind::LBrace,
-                lexeme: "{".to_string(),
-                span: span,
-            },
-            Some('}') => Token {
-                kind: TokenKind::RBrace,
-                lexeme: "}".to_string(),
-                span: span,
-            },
-            Some(';') => Token {
-                kind: TokenKind::Semicolon,
-                lexeme: ";".to_string(),
-                span: span,
-            },
-            Some(',') => Token {
-                kind: TokenKind::Comma,
-                lexeme: ",".to_string(),
-                span: span,
-            },
+            Some('+') => Token::new(TokenKind::Plus, &"+".to_string(), &span),
+            Some('-') => Token::new(TokenKind::Minus, &"-".to_string(), &span),
+            Some('*') => Token::new(TokenKind::Star, &"*".to_string(), &span),
+            Some('=') => Token::new(TokenKind::Equal, &"=".to_string(), &span),
+            Some('(') => Token::new(TokenKind::LParen, &"(".to_string(), &span),
+            Some(')') => Token::new(TokenKind::RParen, &")".to_string(), &span),
+            Some('{') => Token::new(TokenKind::LBrace, &"{".to_string(), &span),
+            Some('}') => Token::new(TokenKind::RBrace, &"}".to_string(), &span),
+            Some(';') => Token::new(TokenKind::Semicolon, &";".to_string(), &span),
+            Some(',') => Token::new(TokenKind::Comma, &",".to_string(), &span),
             Some(c) if c.is_ascii_alphabetic() || c == '_' => self.read_identifier(c),
             Some(c) if c.is_ascii_digit() => self.read_number(),
             Some(c) => panic!("Unexpected character: {}", c),
-            None => Token {
-                kind: TokenKind::EOF,
-                lexeme: "".to_string(),
-                span: span,
-            },
+            None => Token::new(TokenKind::EOF, &"".to_string(), &span),
         }
     }
 
     fn read_identifier(&mut self, start_c: char) -> Token {
-        let start = Position {
-            line: self.line,
-            column: self.column,
-            offset: self.current,
-        };
+        let start = Position::new(self.line, self.column, self.current);
 
         let mut lexeme = String::new();
         lexeme.push(start_c);
@@ -172,17 +120,9 @@ impl Lexer {
             }
         }
 
-        let end = Position {
-            line: self.line,
-            column: self.column,
-            offset: self.current,
-        };
+        let end = Position::new(self.line, self.column, self.current);
 
-        Token {
-            kind: TokenKind::Identifier,
-            lexeme,
-            span: Span { start, end },
-        }
+        Token::new(TokenKind::Identifier, &lexeme, &Span::new(&start, &end))
     }
 
     fn read_number(&self) -> Token {
