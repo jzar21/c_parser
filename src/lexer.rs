@@ -1,3 +1,5 @@
+use std::ascii::escape_default;
+
 use crate::tokens::{Position, Span, Token, TokenKind};
 
 enum LexErrorKind {
@@ -75,113 +77,71 @@ impl Lexer {
     pub fn next_token(&mut self) -> Token {
         self.skip_whitespace();
 
+        let line = self.line;
+        let column = self.column;
+        let offset = self.current;
+        let start_pos = Position::new(line, column, offset);
+        let end_pos = start_pos.clone();
+        let span = Span::new(&start_pos, &end_pos);
+
         if self.is_eof() {
             return Token {
                 kind: TokenKind::EOF,
                 lexeme: "".to_string(),
-                span: Span {
-                    start: Position {
-                        line: self.line,
-                        column: self.column,
-                        offset: self.current,
-                    },
-                    end: Position {
-                        line: self.line,
-                        column: self.column,
-                        offset: self.current,
-                    },
-                },
+                span: span,
             };
         }
-
-        let start_pos = Position {
-            line: self.line,
-            column: self.column,
-            offset: self.current,
-        };
-
-        let end_pos = start_pos.clone();
 
         match self.advance() {
             Some('+') => Token {
                 kind: TokenKind::Plus,
                 lexeme: "+".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some('-') => Token {
                 kind: TokenKind::Minus,
                 lexeme: "-".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some('*') => Token {
                 kind: TokenKind::Star,
                 lexeme: "*".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some('=') => Token {
                 kind: TokenKind::Equal,
                 lexeme: "=".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some('(') => Token {
                 kind: TokenKind::LParen,
                 lexeme: "(".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some(')') => Token {
                 kind: TokenKind::RParen,
                 lexeme: ")".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some('{') => Token {
                 kind: TokenKind::LBrace,
                 lexeme: "{".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some('}') => Token {
                 kind: TokenKind::RBrace,
                 lexeme: "}".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some(';') => Token {
                 kind: TokenKind::Semicolon,
                 lexeme: ";".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some(',') => Token {
                 kind: TokenKind::Comma,
                 lexeme: ",".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
             Some(c) if c.is_ascii_alphabetic() || c == '_' => self.read_identifier(c),
             Some(c) if c.is_ascii_digit() => self.read_number(),
@@ -189,10 +149,7 @@ impl Lexer {
             None => Token {
                 kind: TokenKind::EOF,
                 lexeme: "".to_string(),
-                span: Span {
-                    start: start_pos,
-                    end: end_pos,
-                },
+                span: span,
             },
         }
     }
