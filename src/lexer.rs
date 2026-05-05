@@ -121,8 +121,20 @@ impl Lexer {
         }
 
         let end = Position::new(self.line, self.column, self.current);
+        let kind = Lexer::token_keyword(&lexeme);
+        Token::new(kind, &lexeme, &Span::new(&start, &end))
+    }
 
-        Token::new(TokenKind::Identifier, &lexeme, &Span::new(&start, &end))
+    fn token_keyword(lexeme: &str) -> TokenKind {
+        match lexeme {
+            "int" => TokenKind::Int,
+            "char" => TokenKind::Char,
+            "return" => TokenKind::Return,
+            "while" => TokenKind::While,
+            "if" => TokenKind::If,
+            "else" => TokenKind::Else,
+            _ => TokenKind::Identifier,
+        }
     }
 
     fn read_number(&mut self, start_c: char) -> Token {
