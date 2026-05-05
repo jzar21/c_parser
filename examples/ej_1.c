@@ -1,5 +1,3 @@
 int main() {
-
-  return 69dasds;
-
+  return 69;
 }

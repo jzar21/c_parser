@@ -50,7 +50,7 @@ impl Lexer {
         self.column += 1;
 
         if c == '\n' || c == '\r' {
-            self.column = 0;
+            self.column = 1;
             self.line += 1;
         }
 
@@ -65,7 +65,7 @@ impl Lexer {
 
     fn is_whithespace(&self) -> bool {
         match self.peek_char() {
-            Some(c) => c == ' ' || c == '\n' || c == '\t' || c == '\r',
+            Some(c) => c.is_whitespace(),
             None => false,
         }
     }
