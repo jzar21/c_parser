@@ -31,8 +31,8 @@ impl Lexer {
         Ok(Self {
             input,
             current: 0,
-            line: 0,
-            column: 0,
+            line: 1,
+            column: 1,
         })
     }
 
@@ -100,7 +100,7 @@ impl Lexer {
             Some(';') => Token::new(TokenKind::Semicolon, &";".to_string(), &span),
             Some(',') => Token::new(TokenKind::Comma, &",".to_string(), &span),
             Some(c) if c.is_ascii_alphabetic() || c == '_' => self.read_identifier(c),
-            Some(c) if c.is_ascii_digit() => self.read_number(),
+            Some(c) if c.is_ascii_digit() => self.read_number(c),
             Some(c) => panic!("Unexpected character: {}", c),
             None => Token::new(TokenKind::EOF, &"".to_string(), &span),
         }
@@ -125,7 +125,28 @@ impl Lexer {
         Token::new(TokenKind::Identifier, &lexeme, &Span::new(&start, &end))
     }
 
-    fn read_number(&self) -> Token {
-        todo!()
+    fn read_number(&mut self, start_c: char) -> Token {
+        let start = Position::new(self.line, self.column, self.current);
+
+        let mut lexeme = String::new();
+        lexeme.push(start_c);
+
+        while let Some(c) = self.peek_char() {
+            if !c.is_numeric() && !c.is_alphabetic() {
+                break;
+            }
+            if !c.is_numeric() && c.is_alphabetic() {
+                panic!(
+                    "Identifiers must not begin with numbers. Line {}, Col {}",
+                    self.line, self.column
+                );
+            }
+
+            lexeme.push(self.advance().unwrap());
+        }
+
+        let end = Position::new(self.line, self.column, self.current);
+
+        Token::new(TokenKind::IntegerLiteral, &lexeme, &Span::new(&start, &end))
     }
 }
