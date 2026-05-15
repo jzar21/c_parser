@@ -1,5 +1,6 @@
 // clang-format off
 /* */
-int main() {
+int main?() {
   return 69;
+  89sada
 }

@@ -1,3 +1,5 @@
+use core::fmt;
+
 #[derive(Debug, PartialEq)]
 #[allow(dead_code)]
 pub enum TokenKind {
@@ -41,7 +43,6 @@ pub enum TokenKind {
 }
 
 #[derive(Clone, Debug)]
-#[allow(dead_code)]
 pub struct Position {
     line: usize,
     column: usize,
@@ -58,8 +59,17 @@ impl Position {
     }
 }
 
-#[derive(Debug, Clone)]
-#[allow(dead_code)]
+impl fmt::Display for Position {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "line: {} column: {} offset: {}",
+            self.line, self.column, self.offset
+        )
+    }
+}
+
+#[derive(Clone)]
 pub struct Span {
     start: Position,
     end: Position,
@@ -72,14 +82,32 @@ impl Span {
             end: end.clone(),
         }
     }
+
+    pub fn start(&self) -> &Position {
+        &self.start
+    }
 }
 
-#[derive(Debug)]
-#[allow(dead_code)]
+impl fmt::Display for Span {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "start: {}; end: {}", self.start, self.end)
+    }
+}
+
 pub struct Token {
     kind: TokenKind,
     lexeme: String,
     span: Span,
+}
+
+impl fmt::Display for Token {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "Token: {:?}, Lexeme: '{}', Span: {}",
+            self.kind, self.lexeme, self.span
+        )
+    }
 }
 
 impl Token {

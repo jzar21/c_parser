@@ -1,6 +1,7 @@
 mod lexer;
 mod tokens;
 use crate::lexer::Lexer;
+use crate::lexer::TokenResult;
 use std::path::Path;
 use std::process;
 
@@ -45,9 +46,9 @@ fn main() {
         };
         let mut token = lexer.next_token();
         while !lexer.is_eof() {
-            println!("Token: {:?}", token);
+            println!("{}", TokenResult(token));
             token = lexer.next_token();
         }
-        println!("Token: {:?}", token);
+        println!("Token: {}", TokenResult(token));
     }
 }

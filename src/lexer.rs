@@ -1,7 +1,12 @@
 use crate::tokens::{Position, Span, Token, TokenKind};
+use std::fmt;
+
+const RED: &str = "\x1b[31m";
+const RESET: &str = "\x1b[0m";
 
 #[allow(dead_code)]
-enum LexErrorKind {
+#[derive(Debug)]
+pub enum LexErrorKind {
     UnexpectedCharacter,
     UnterminatedString,
     InvalidNumber,
@@ -9,11 +14,35 @@ enum LexErrorKind {
     UnterminatedComment,
 }
 
-#[allow(dead_code)]
-struct LexError {
+pub struct LexError {
     kind: LexErrorKind,
     span: Span,
     message: String,
+}
+
+impl fmt::Display for LexError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}{:?}: {} at {}{}",
+            RED,
+            self.kind,
+            self.message,
+            self.span.start(),
+            RESET,
+        )
+    }
+}
+
+pub struct TokenResult(pub Result<Token, LexError>);
+
+impl fmt::Display for TokenResult {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.0 {
+            Ok(token) => write!(f, "{}", token),
+            Err(err) => write!(f, "{}", err),
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -74,7 +103,7 @@ impl Lexer {
         self.current >= self.input.len()
     }
 
-    pub fn next_token(&mut self) -> Token {
+    pub fn next_token(&mut self) -> Result<Token, LexError> {
         self.skip_whitespace();
 
         let line = self.line;
@@ -85,29 +114,33 @@ impl Lexer {
         let span = Span::new(&start_pos, &end_pos);
 
         if self.is_eof() {
-            return Token::new(TokenKind::EOF, &"".to_string(), &span);
+            return Ok(Token::new(TokenKind::EOF, &"".to_string(), &span));
         }
 
         match self.advance() {
-            Some('+') => Token::new(TokenKind::Plus, &"+".to_string(), &span),
-            Some('-') => Token::new(TokenKind::Minus, &"-".to_string(), &span),
+            Some('+') => Ok(Token::new(TokenKind::Plus, &"+".to_string(), &span)),
+            Some('-') => Ok(Token::new(TokenKind::Minus, &"-".to_string(), &span)),
             Some('*') => self.handle_star(),
-            Some('=') => Token::new(TokenKind::Equal, &"=".to_string(), &span),
-            Some('(') => Token::new(TokenKind::LParen, &"(".to_string(), &span),
-            Some(')') => Token::new(TokenKind::RParen, &")".to_string(), &span),
-            Some('{') => Token::new(TokenKind::LBrace, &"{".to_string(), &span),
-            Some('}') => Token::new(TokenKind::RBrace, &"}".to_string(), &span),
-            Some(';') => Token::new(TokenKind::Semicolon, &";".to_string(), &span),
-            Some(',') => Token::new(TokenKind::Comma, &",".to_string(), &span),
+            Some('=') => Ok(Token::new(TokenKind::Equal, &"=".to_string(), &span)),
+            Some('(') => Ok(Token::new(TokenKind::LParen, &"(".to_string(), &span)),
+            Some(')') => Ok(Token::new(TokenKind::RParen, &")".to_string(), &span)),
+            Some('{') => Ok(Token::new(TokenKind::LBrace, &"{".to_string(), &span)),
+            Some('}') => Ok(Token::new(TokenKind::RBrace, &"}".to_string(), &span)),
+            Some(';') => Ok(Token::new(TokenKind::Semicolon, &";".to_string(), &span)),
+            Some(',') => Ok(Token::new(TokenKind::Comma, &",".to_string(), &span)),
             Some('/') => self.handle_slash(),
             Some(c) if c.is_ascii_alphabetic() || c == '_' => self.read_identifier(c),
             Some(c) if c.is_ascii_digit() => self.read_number(c),
-            Some(c) => panic!("Unexpected character: {}", c),
-            None => Token::new(TokenKind::EOF, &"".to_string(), &span),
+            Some(c) => Err(LexError {
+                kind: LexErrorKind::UnexpectedCharacter,
+                span: span,
+                message: format!("Unexpected character '{}'", c),
+            }),
+            None => Ok(Token::new(TokenKind::EOF, &"".to_string(), &span)),
         }
     }
 
-    fn handle_star(&mut self) -> Token {
+    fn handle_star(&mut self) -> Result<Token, LexError> {
         let start = self.position();
         let mut lexeme = String::from("*");
 
@@ -118,10 +151,10 @@ impl Lexer {
             TokenKind::Star
         };
 
-        self.make_token(kind, lexeme, start)
+        Ok(self.make_token(kind, lexeme, start))
     }
 
-    fn handle_slash(&mut self) -> Token {
+    fn handle_slash(&mut self) -> Result<Token, LexError> {
         let start = self.position();
         let mut lexeme = String::from("/");
 
@@ -137,10 +170,10 @@ impl Lexer {
             _ => TokenKind::Slash,
         };
 
-        self.make_token(kind, lexeme, start)
+        Ok(self.make_token(kind, lexeme, start))
     }
 
-    fn read_identifier(&mut self, start_c: char) -> Token {
+    fn read_identifier(&mut self, start_c: char) -> Result<Token, LexError> {
         let start = self.position();
         let mut lexeme = String::new();
         lexeme.push(start_c);
@@ -149,10 +182,10 @@ impl Lexer {
             lexeme.push(self.advance().unwrap());
         }
 
-        self.make_token(Lexer::token_keyword(&lexeme), lexeme, start)
+        Ok(self.make_token(Lexer::token_keyword(&lexeme), lexeme, start))
     }
 
-    fn read_number(&mut self, start_c: char) -> Token {
+    fn read_number(&mut self, start_c: char) -> Result<Token, LexError> {
         let start = self.position();
         let mut lexeme = String::new();
         lexeme.push(start_c);
@@ -161,16 +194,17 @@ impl Lexer {
             if c.is_ascii_digit() {
                 lexeme.push(self.advance().unwrap());
             } else if c.is_ascii_alphabetic() {
-                panic!(
-                    "Identifiers must not begin with numbers. Line {}, Col {}",
-                    self.line, self.column
-                );
+                return Err(LexError {
+                    kind: LexErrorKind::UnexpectedCharacter,
+                    span: Span::new(&start, &self.position()),
+                    message: format!("Identifiers must not begin with numbers"),
+                });
             } else {
                 break;
             }
         }
 
-        self.make_token(TokenKind::IntegerLiteral, lexeme, start)
+        Ok(self.make_token(TokenKind::IntegerLiteral, lexeme, start))
     }
 
     fn token_keyword(lexeme: &str) -> TokenKind {
