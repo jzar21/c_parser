@@ -1,6 +1,7 @@
 // clang-format off
-/* */
-int main?() {
-  return 69;
-  89sada
+int main() {
+    char* s = "unterminated string;
+    int x = 12.34.56;
+    char c = '\q';
+    /* comentario sin cerrar
 }

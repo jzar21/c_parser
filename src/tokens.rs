@@ -27,6 +27,10 @@ pub enum TokenKind {
     Equal,
     EqualEqual,
     BangEqual,
+    Quote,
+    DoubleQuote,
+    Dot,
+    BackSlash,
 
     // delimitadores
     LParen,
