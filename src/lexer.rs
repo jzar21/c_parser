@@ -99,7 +99,7 @@ impl Lexer {
             Some('}') => Token::new(TokenKind::RBrace, &"}".to_string(), &span),
             Some(';') => Token::new(TokenKind::Semicolon, &";".to_string(), &span),
             Some(',') => Token::new(TokenKind::Comma, &",".to_string(), &span),
-            Some('/') => self.handle_slahs(),
+            Some('/') => self.handle_slash(),
             Some(c) if c.is_ascii_alphabetic() || c == '_' => self.read_identifier(c),
             Some(c) if c.is_ascii_digit() => self.read_number(c),
             Some(c) => panic!("Unexpected character: {}", c),
@@ -108,59 +108,69 @@ impl Lexer {
     }
 
     fn handle_star(&mut self) -> Token {
-        let start = Position::new(self.line, self.column, self.current);
-        let mut kind = TokenKind::Star;
-        let mut lexeme = String::new();
-        lexeme.push('*');
+        let start = self.position();
+        let mut lexeme = String::from("*");
 
-        if let Some(c) = self.peek_char() {
-            if c == '/' {
-                lexeme.push(self.advance().unwrap());
-                kind = TokenKind::EndMultiLineComment;
-            }
-        }
+        let kind = if self.peek_char() == Some('/') {
+            lexeme.push(self.advance().unwrap());
+            TokenKind::EndMultiLineComment
+        } else {
+            TokenKind::Star
+        };
 
-        let end = Position::new(self.line, self.column, self.current);
-        Token::new(kind, &lexeme, &Span::new(&start, &end))
+        self.make_token(kind, lexeme, start)
     }
 
-    fn handle_slahs(&mut self) -> Token {
-        let start = Position::new(self.line, self.column, self.current);
-        let mut kind = TokenKind::Slash;
-        let mut lexeme = String::new();
-        lexeme.push('/');
+    fn handle_slash(&mut self) -> Token {
+        let start = self.position();
+        let mut lexeme = String::from("/");
 
-        if let Some(c) = self.peek_char() {
-            if c == '/' {
+        let kind = match self.peek_char() {
+            Some('/') => {
                 lexeme.push(self.advance().unwrap());
-                kind = TokenKind::LineComment;
-            } else if c == '*' {
-                lexeme.push(self.advance().unwrap());
-                kind = TokenKind::BeginMultiLineComment;
+                TokenKind::LineComment
             }
-        }
+            Some('*') => {
+                lexeme.push(self.advance().unwrap());
+                TokenKind::BeginMultiLineComment
+            }
+            _ => TokenKind::Slash,
+        };
 
-        let end = Position::new(self.line, self.column, self.current);
-        Token::new(kind, &lexeme, &Span::new(&start, &end))
+        self.make_token(kind, lexeme, start)
     }
 
     fn read_identifier(&mut self, start_c: char) -> Token {
-        let start = Position::new(self.line, self.column, self.current);
+        let start = self.position();
+        let mut lexeme = String::new();
+        lexeme.push(start_c);
 
+        while matches!(self.peek_char(), Some(c) if c.is_ascii_alphanumeric() || c == '_') {
+            lexeme.push(self.advance().unwrap());
+        }
+
+        self.make_token(Lexer::token_keyword(&lexeme), lexeme, start)
+    }
+
+    fn read_number(&mut self, start_c: char) -> Token {
+        let start = self.position();
         let mut lexeme = String::new();
         lexeme.push(start_c);
 
         while let Some(c) = self.peek_char() {
-            if c.is_ascii_alphanumeric() || c == '_' {
+            if c.is_ascii_digit() {
                 lexeme.push(self.advance().unwrap());
+            } else if c.is_ascii_alphabetic() {
+                panic!(
+                    "Identifiers must not begin with numbers. Line {}, Col {}",
+                    self.line, self.column
+                );
             } else {
                 break;
             }
         }
 
-        let end = Position::new(self.line, self.column, self.current);
-        let kind = Lexer::token_keyword(&lexeme);
-        Token::new(kind, &lexeme, &Span::new(&start, &end))
+        self.make_token(TokenKind::IntegerLiteral, lexeme, start)
     }
 
     fn token_keyword(lexeme: &str) -> TokenKind {
@@ -171,32 +181,17 @@ impl Lexer {
             "while" => TokenKind::While,
             "if" => TokenKind::If,
             "else" => TokenKind::Else,
+            "void" => TokenKind::Void,
             _ => TokenKind::Identifier,
         }
     }
 
-    fn read_number(&mut self, start_c: char) -> Token {
-        let start = Position::new(self.line, self.column, self.current);
+    fn position(&self) -> Position {
+        Position::new(self.line, self.column, self.current)
+    }
 
-        let mut lexeme = String::new();
-        lexeme.push(start_c);
-
-        while let Some(c) = self.peek_char() {
-            if !c.is_numeric() && !c.is_alphabetic() {
-                break;
-            }
-            if !c.is_numeric() && c.is_alphabetic() {
-                panic!(
-                    "Identifiers must not begin with numbers. Line {}, Col {}",
-                    self.line, self.column
-                );
-            }
-
-            lexeme.push(self.advance().unwrap());
-        }
-
-        let end = Position::new(self.line, self.column, self.current);
-
-        Token::new(TokenKind::IntegerLiteral, &lexeme, &Span::new(&start, &end))
+    fn make_token(&self, kind: TokenKind, lexeme: String, start: Position) -> Token {
+        let end = self.position();
+        Token::new(kind, &lexeme, &Span::new(&start, &end))
     }
 }

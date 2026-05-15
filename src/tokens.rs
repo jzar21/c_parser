@@ -8,6 +8,7 @@ pub enum TokenKind {
     Return,
     Int,
     Char,
+    Void,
 
     // identificadores y literales
     Identifier,
