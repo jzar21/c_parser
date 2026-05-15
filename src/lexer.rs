@@ -91,7 +91,7 @@ impl Lexer {
         match self.advance() {
             Some('+') => Token::new(TokenKind::Plus, &"+".to_string(), &span),
             Some('-') => Token::new(TokenKind::Minus, &"-".to_string(), &span),
-            Some('*') => Token::new(TokenKind::Star, &"*".to_string(), &span),
+            Some('*') => self.handle_star(),
             Some('=') => Token::new(TokenKind::Equal, &"=".to_string(), &span),
             Some('(') => Token::new(TokenKind::LParen, &"(".to_string(), &span),
             Some(')') => Token::new(TokenKind::RParen, &")".to_string(), &span),
@@ -99,11 +99,49 @@ impl Lexer {
             Some('}') => Token::new(TokenKind::RBrace, &"}".to_string(), &span),
             Some(';') => Token::new(TokenKind::Semicolon, &";".to_string(), &span),
             Some(',') => Token::new(TokenKind::Comma, &",".to_string(), &span),
+            Some('/') => self.handle_slahs(),
             Some(c) if c.is_ascii_alphabetic() || c == '_' => self.read_identifier(c),
             Some(c) if c.is_ascii_digit() => self.read_number(c),
             Some(c) => panic!("Unexpected character: {}", c),
             None => Token::new(TokenKind::EOF, &"".to_string(), &span),
         }
+    }
+
+    fn handle_star(&mut self) -> Token {
+        let start = Position::new(self.line, self.column, self.current);
+        let mut kind = TokenKind::Star;
+        let mut lexeme = String::new();
+        lexeme.push('*');
+
+        if let Some(c) = self.peek_char() {
+            if c == '/' {
+                lexeme.push(self.advance().unwrap());
+                kind = TokenKind::EndMultiLineComment;
+            }
+        }
+
+        let end = Position::new(self.line, self.column, self.current);
+        Token::new(kind, &lexeme, &Span::new(&start, &end))
+    }
+
+    fn handle_slahs(&mut self) -> Token {
+        let start = Position::new(self.line, self.column, self.current);
+        let mut kind = TokenKind::Slash;
+        let mut lexeme = String::new();
+        lexeme.push('/');
+
+        if let Some(c) = self.peek_char() {
+            if c == '/' {
+                lexeme.push(self.advance().unwrap());
+                kind = TokenKind::LineComment;
+            } else if c == '*' {
+                lexeme.push(self.advance().unwrap());
+                kind = TokenKind::BeginMultiLineComment;
+            }
+        }
+
+        let end = Position::new(self.line, self.column, self.current);
+        Token::new(kind, &lexeme, &Span::new(&start, &end))
     }
 
     fn read_identifier(&mut self, start_c: char) -> Token {

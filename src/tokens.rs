@@ -32,6 +32,9 @@ pub enum TokenKind {
     RBrace,
     Semicolon,
     Comma,
+    LineComment,
+    BeginMultiLineComment,
+    EndMultiLineComment,
 
     EOF,
 }
